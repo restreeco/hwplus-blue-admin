@@ -944,10 +944,8 @@
     var PW_DEFAULT = "1111";
     var SESSION_KEY = "hpblue.admin.pc.session.v2";
     var DOW_KR = ["일", "월", "화", "수", "목", "금", "토"];
-    var TIME_SLOTS = [
-      "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
-      "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00"
-    ];
+    // 면회 시간대(1시간 간격) — 평일은 13:00~16:00, 주말은 10:00~16:00
+    var TIME_SLOTS = ["10:00", "11:00", "13:00", "14:00", "15:00", "16:00"];
     var TYPE_MAP = { visit: "면회", outing: "외출", overnight: "외박", hospital: "병원" };
     var STATUS_MAP = { confirmed: "확정", pending: "대기", canceled: "취소" };
 
@@ -1138,11 +1136,11 @@
        · 같은 시간대·같은 연락처로 옮길 때는 서버 중복 검사에 기존 예약 자신이 걸리므로
          그때만 기존 예약을 먼저 취소하고, 새 예약이 실패하면 기존 상태를 되돌립니다.
        ===================================================================== */
-    var SLOTS = ["10:30", "11:00", "13:30", "14:00", "15:00", "16:00"];
-    var MORNING_SLOTS = ["10:30", "11:00"];
-    var RESTRICTED_WEEKDAYS = [1, 2, 3];
-    var DAILY_CAP = 3;
-    var SLOT_CAP = 2;
+    var SLOTS = ["10:00", "11:00", "13:00", "14:00", "15:00", "16:00"];
+    var MORNING_SLOTS = ["10:00", "11:00"];
+    var RESTRICTED_WEEKDAYS = [1, 2, 3, 4, 5];   // 월~금: 목욕 일정으로 오전 불가
+    var DAILY_CAP = 999;   // 하루 건수 제한 없음(시간당 정원으로만 제한)
+    var SLOT_CAP = 4;
     var WINDOW_DAYS = 60;
     var RELATION_OPTIONS = ["", "보호자(자녀)", "배우자", "형제·자매", "며느리·사위", "손자·손녀", "친척", "지인"];
     var TYPE_OPTIONS = [["visit", "면회"], ["outing", "외출"], ["overnight", "외박"], ["hospital", "병원"]];
@@ -1172,8 +1170,7 @@
       var dow = new Date(dateStr + "T00:00:00").getDay();
       if (RESTRICTED_WEEKDAYS.indexOf(dow) !== -1 && MORNING_SLOTS.indexOf(time) !== -1) return { ok: false, reason: "오전 불가" };
       if (type !== "visit") return { ok: true };
-      if (RESTRICTED_WEEKDAYS.indexOf(dow) !== -1 && dayUsed(dateStr, exceptId) >= DAILY_CAP) return { ok: false, reason: "하루 " + DAILY_CAP + "건 마감" };
-      if (slotUsed(dateStr, time, exceptId) >= SLOT_CAP) return { ok: false, reason: "정원 마감" };
+        if (slotUsed(dateStr, time, exceptId) >= SLOT_CAP) return { ok: false, reason: "정원 마감" };
       return { ok: true };
     }
 
@@ -1279,8 +1276,7 @@
         if (!chk.ok) {
           if (chk.reason === "오전 불가") label = "오전 불가";
           else if (chk.reason === "정원 마감") label = "마감";
-          else if (chk.reason === "하루 " + DAILY_CAP + "건 마감") label = "하루 마감";
-          else if (chk.reason.indexOf("내일") !== -1) label = "내일부터";
+            else if (chk.reason.indexOf("내일") !== -1) label = "내일부터";
           else label = "불가";
         } else if (ed.type === "visit") {
           label = "잔여 " + left + "팀";
